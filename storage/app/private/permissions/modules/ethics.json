@@ -1,0 +1,14 @@
+{
+    "main": "ethics/applications",
+    "label": "Ethics review",
+    "roles": ["admin", "client"],
+    "children": {
+        "configure": { "main": "publish", "label": "Configure and publish the application form", "roles": ["admin"] },
+        "access": { "main": "list", "label": "View applications in your scope", "roles": ["admin", "client"] },
+        "accept_invitation": { "main": "accept", "label": "Accept a reviewer invitation", "roles": ["client"] },
+        "apply": { "main": "apply", "label": "Submit and revise applications", "roles": ["client"] },
+        "manage": { "main": "screen", "label": "Screen, assign reviewers and send requests", "roles": ["admin"] },
+        "review": { "main": "review", "label": "Review assigned applications", "roles": ["admin"] },
+        "decide": { "main": "decide", "label": "Record official committee decisions", "roles": ["admin"] }
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "main": "admin/settings",
+    "roles": ["admin"],
+    "description": "Application settings (Settings › Core)",
+    "children": {
+        "notification_messages": {
+            "main": "/admin/notifications",
+            "roles": ["admin"],
+            "description": "Email, SMS, WhatsApp and in-app message templates",
+            "children": {
+                "list": { "main": "list", "roles": ["admin"] },
+                "view": { "main": "get", "roles": ["admin"] },
+                "update": { "main": "update", "roles": ["admin"], "description": "Edit messages and channels, or reset to default", "urls": ["reset"] }
+            }
+        }
+    }
+}

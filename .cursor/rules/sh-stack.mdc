@@ -1,0 +1,78 @@
+---
+description: sh stack conventions (Streamline backend + sh-core / sh-tailwind frontend)
+globs:
+alwaysApply: true
+---
+
+Canonical guide: `AGENTS.md` at the repo root. Summary of the rules Cursor must follow:
+
+## Backend — Streamline for the SPA's actions
+- Any server action the Vue SPA calls is a public method on an `App\Streams\**\*Stream`
+  class, addressed as `folder/class:method`. Always use Streamline for these — do not
+  add `routes/api.php` or resource controllers for them.
+- Routes + controllers remain correct for non-Streamline traffic: inbound webhooks /
+  third-party callbacks, file downloads/uploads / streamed responses, and browser
+  redirect ceremonies (OAuth/WebAuthn — see `PasskeyController`). Put them in
+  `routes/web.php` and note why they can't be a Stream.
+- `#[Permission('module.action')]` on every method; `#[Permission('module')]` on the class.
+- Validate with `#[Validate([...])]` or `Validator::validate(request()->all(), [...])`
+  and return field-keyed `422` errors (so `ShForm` maps them).
+- Listings return `->tableResponse([...searchable columns])`. Mutations return
+  `['status' => 'success', ...]`.
+- Audit trail: `ShRepository::storeLog($slug, $message, $model)`.
+- User-facing copy: `Notifier::send($slug, $notifiable, [...])` + `config/notifications.php` —
+  never hard-code messages or channel logic in the caller.
+- Keep Streams thin; reusable logic goes in `app/Services`.
+- `params` are positional method args; object args also merge into the request body.
+
+## Frontend — prefer sh-tailwind components
+- Data access: `useStreamline('folder/class')` → `{ service, props, loading, getActionUrl }`,
+  or `shApis.doPost('folder/class:method', body)` for one-offs.
+- Listings: **`ShTable`** (`:columns`, `:actions`, `searchable`, `cache`, `:reload`).
+  Never hand-build a `<table>` + pagination. Actions resolve `handler` → `emit` →
+  `link` → `url` (+ optional `confirm:`); use `url`+`confirm` for row mutations.
+- Create/edit: **`ShForm`** (inline) or **`ShDialogForm`** (trigger + dialog + form)
+  with a `:fields` schema. `:current-data` prefills edits. Never `<form>` + manual
+  axios for standard CRUD. Let the form render `422` errors — don't catch/toast them.
+- Overlays: **`ShDialog`** / **`ShDrawer`** / **`ShDialogBtn`** / **`ShDrawerBtn`**.
+  Never a custom `fixed inset-0` overlay `div`. Refresh-safe / linkable / stacked
+  overlays → URL popups: `<ShPopups />` + `ShPopupLink` / `usePopups().open()` /
+  ShTable `popup:` action.
+- One-shot request buttons: **`ShConfirmAction`** (swal confirm → POST → toast) or
+  **`ShSilentAction`** (no confirm). Never `window.confirm` + manual axios.
+- Gate UI with `v-if-user-can` / `useUserStore().isAllowedTo(slug)`; every menu item
+  carries a `permission` slug. Route `meta` (`title`, breadcrumbs, auth flag) is derived from the page's path.
+
+## Layouts & colours
+
+- Pages are the routes (`shPages()` in `vite.config.js`), no route list:
+  `pages/(admin)/departments/index.vue` → `/departments`, `[id].vue` → `/departments/:id`.
+  `(admin)/` → `meta.admin`, `(guest)/` → signed-out, otherwise any signed-in user.
+  Title and breadcrumbs are derived from the URL; override with `definePage({ meta })`.
+  Feature-only components go in the feature's `components/` folder (never a route),
+  helpers beside the pages; shared ones in `components/` / `lib/`, imported as `@/…`.
+- Pages never import a layout: `App.vue` picks Guest / Admin / Client from the route
+  and the user's role. Admin-only pages live under `pages/(admin)/`; menu items live in
+  grouped `navigation/menu.js`. Last breadcrumb: `useBreadcrumbLabel()`.
+- Colours only via design tokens (`bg-surface`, `text-fg`, `border-line`,
+  `bg-primary text-on-primary`, `bg-primary-soft text-primary-strong`, …) so brand
+  colours (`THEME_PRIMARY` / `THEME_SECONDARY`) and dark mode work. Never `bg-white`,
+  `text-slate-*`, hex values or a hard-coded app name.
+
+## Package API docs
+
+The installed packages ship their own docs, version-matched. Read them for exact
+props/options: `node_modules/@iankibetsh/sh-tailwind/llms.txt` (index of
+`documentation/*.md`) and `node_modules/@iankibetsh/sh-core/README.md`. Skills =
+house conventions; package docs = API truth (they win on conflicts).
+
+## Concrete guides (read before building a screen)
+
+`.claude/skills/<name>/SKILL.md` are plain Markdown with full examples; the
+forms and tables folders also have `examples.md`:
+`sh-frontend-data`, `sh-tailwind-forms`, `sh-tailwind-tables`, `sh-tailwind-dialogs`, `sh-tailwind-popups`,
+`sh-tailwind-actions`, `sh-streamline-backend`.
+
+## Legacy warning
+`resources/js/pages/(admin)/departments/index.vue` hand-rolls its create modal
+and forms. They are legacy — do not copy that style into new or refactored code.

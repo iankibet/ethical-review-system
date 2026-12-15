@@ -1,0 +1,11 @@
+{
+    "title": "Investigators and sites",
+    "fields": [
+        {
+            "key": "study_team",
+            "label": "Study team and sites",
+            "type": "study_team",
+            "required": true
+        }
+    ]
+}

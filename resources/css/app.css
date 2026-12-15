@@ -1,0 +1,200 @@
+@import '@iankibetsh/sh-core/style.css';
+@import 'tailwindcss';
+/* Design tokens: bg-canvas / bg-surface / bg-muted / border-line / text-fg(-muted|-subtle)
+   / bg-primary / text-on-primary / bg-primary-soft / text-primary-strong (+ secondary).
+   Brand colours come from config/theme.php; dark mode is the `dark` class on <html>. */
+@import '@iankibetsh/sh-tailwind/tokens.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../../node_modules/@iankibetsh/sh-tailwind';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    body {
+        @apply min-h-screen bg-canvas font-sans text-fg antialiased;
+    }
+
+    /* Tailwind v4 dropped the pointer cursor on buttons; restore it app-wide */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    .grecaptcha-badge {
+        visibility: hidden;
+    }
+
+    body.guest-auth .grecaptcha-badge {
+        visibility: visible;
+    }
+}
+
+/* sweetalert2 (sh-core confirms + toasts) follows the tokens and colour mode.
+   On the container, not :root: sweetalert2 injects its own :root defaults at
+   runtime, after this file, and would win the tie. */
+.swal2-container {
+    --swal2-background: var(--sh-surface);
+    --swal2-color: var(--sh-fg-muted);
+    --swal2-backdrop: rgb(0 0 0 / 45%);
+    --swal2-close-button-color: var(--sh-fg-subtle);
+}
+
+@layer components {
+    /* rendered rich text (TipTap editor + previews): no typography plugin needed */
+    .rich-text > * + * { margin-top: 0.75em; }
+    .rich-text h2 { font-size: 1.125rem; font-weight: 600; color: var(--sh-fg); }
+    .rich-text h3 { font-size: 1rem; font-weight: 600; color: var(--sh-fg); }
+    .rich-text ul { list-style: disc; padding-left: 1.25rem; }
+    .rich-text ol { list-style: decimal; padding-left: 1.25rem; }
+    .rich-text li > p { margin: 0; }
+    .rich-text a { color: var(--color-primary-strong); text-decoration: underline; text-underline-offset: 2px; }
+    .rich-text blockquote { border-left: 3px solid var(--sh-line-strong); padding-left: 0.875rem; color: var(--sh-fg-muted); }
+    .rich-text code { border-radius: 0.25rem; background: var(--sh-muted); padding: 0.1rem 0.3rem; font-size: 0.85em; }
+    .rich-text p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--sh-fg-subtle); pointer-events: none; }
+
+    .swal2-popup:not(.swal2-toast) {
+        border: 1px solid var(--sh-line) !important;
+        border-radius: 1.25rem !important;
+        font-family: var(--font-sans) !important;
+    }
+
+    .swal2-popup .swal2-title {
+        color: var(--sh-fg) !important;
+    }
+
+    /* sh-core sets confirm/cancel colours inline, so these need !important */
+    .swal2-popup .swal2-styled.swal2-confirm {
+        border-radius: 0.75rem !important;
+        background-color: var(--color-primary) !important;
+        color: var(--sh-on-primary) !important;
+    }
+
+    .swal2-popup .swal2-styled.swal2-cancel {
+        border: 1px solid var(--sh-line-strong) !important;
+        border-radius: 0.75rem !important;
+        background-color: var(--sh-surface) !important;
+        color: var(--sh-fg) !important;
+    }
+
+    .swal2-popup.colored-toast {
+        width: min(22rem, calc(100vw - 2rem)) !important;
+        min-height: 0 !important;
+        padding: 0.85rem 1rem !important;
+        border: 1px solid var(--sh-line) !important;
+        border-left-width: 4px !important;
+        border-radius: 0.875rem !important;
+        background: var(--sh-surface) !important;
+        box-shadow: 0 18px 45px -22px rgb(0 0 0 / 45%) !important;
+        color: var(--sh-fg) !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-icon-success {
+        border-left-color: var(--color-primary) !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-icon-error {
+        border-left-color: #dc2626 !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-icon-warning {
+        border-left-color: #d97706 !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-icon-info,
+    .swal2-popup.colored-toast.swal2-icon-question {
+        border-left-color: var(--sh-fg-subtle) !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-title {
+        align-self: center !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: var(--sh-fg) !important;
+        font-family: var(--font-sans) !important;
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        line-height: 1.4 !important;
+        text-align: left !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-toast {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.75rem !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-toast .swal2-title {
+        flex: 1 1 auto !important;
+        margin: 0 !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-toast .swal2-icon {
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-toast .swal2-timer-progress-bar-container {
+        position: absolute !important;
+        right: 0.75rem !important;
+        bottom: 0.35rem !important;
+        left: 0.75rem !important;
+        height: 0.2rem !important;
+        overflow: hidden !important;
+        border-radius: 999px !important;
+        background: var(--sh-line) !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-success {
+        border-color: var(--color-primary) !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-success .swal2-success-ring {
+        border-color: color-mix(in oklab, var(--color-primary) 25%, transparent) !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-success [class^='swal2-success-line'] {
+        background-color: var(--color-primary) !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-error {
+        border-color: #dc2626 !important;
+        color: #dc2626 !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-error [class^='swal2-x-mark-line'] {
+        background-color: #dc2626 !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-warning {
+        border-color: #d97706 !important;
+        color: #d97706 !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-info,
+    .swal2-popup.colored-toast .swal2-question {
+        border-color: var(--sh-fg-subtle) !important;
+        color: var(--sh-fg-subtle) !important;
+    }
+
+    .swal2-popup.colored-toast .swal2-timer-progress-bar {
+        height: 100% !important;
+        border-radius: inherit !important;
+        background: var(--sh-fg-subtle) !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-icon-success .swal2-timer-progress-bar {
+        background: var(--color-primary) !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-icon-error .swal2-timer-progress-bar {
+        background: #dc2626 !important;
+    }
+
+    .swal2-popup.colored-toast.swal2-icon-warning .swal2-timer-progress-bar {
+        background: #d97706 !important;
+    }
+}

@@ -1,0 +1,556 @@
+[
+  {
+    "title": "Study Identification and Validation",
+    "fields": [
+      {
+        "key": "short_title",
+        "label": "Research Project Short Title",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "title",
+        "label": "Research Project Full Title",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "protocol_version",
+        "label": "Protocol Version",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "protocol_version_date",
+        "label": "Protocol Version Date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "study_type",
+        "label": "Which of the following types best describes your study?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Registry",
+          "Medical Device",
+          "Population health",
+          "Student Application",
+          "Health Systems Research",
+          "Other biomedical research",
+          "Record review and analysis",
+          "Social behavioral research",
+          "Epidemiology or similar research",
+          "Clinical trials including traditional medicine"
+        ]
+      },
+      {
+        "key": "student",
+        "label": "Is this an application made by (a) student(s) for educational purposes?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "degree",
+        "label": "Student(s) course degree",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Master’s",
+          "PhD",
+          "Other"
+        ],
+        "when": {
+          "field": "student",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "university",
+        "label": "University's name",
+        "type": "text",
+        "required": true,
+        "when": {
+          "field": "student",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "faculty",
+        "label": "Faculty's name",
+        "type": "text",
+        "required": true,
+        "when": {
+          "field": "student",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "supervisor_contact",
+        "label": "Contact of supervisor",
+        "type": "text",
+        "required": true,
+        "when": {
+          "field": "student",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "supervisor_name",
+        "label": "Name of supervisor",
+        "type": "text",
+        "required": true,
+        "when": {
+          "field": "student",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "supervisor_cv",
+        "label": "Supervisor's CV",
+        "type": "file",
+        "required": true,
+        "when": {
+          "field": "student",
+          "value": "Yes"
+        },
+        "max_files": 1
+      },
+      {
+        "key": "supervisor_letter",
+        "label": "Supervisor's letter of support",
+        "type": "file",
+        "required": true,
+        "when": {
+          "field": "student",
+          "value": "Yes"
+        },
+        "max_files": 1
+      },
+      {
+        "key": "prior_review",
+        "label": "Has the study been submitted to a REC for approval?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "prior_reference",
+        "label": "If yes give reference number",
+        "type": "text",
+        "required": true,
+        "when": {
+          "field": "prior_review",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "prior_committees",
+        "label": "Provide details of other Research Ethics Committees where ethical approval for this proposal was sought or obtained (List country and name of REC)",
+        "type": "textarea",
+        "required": true,
+        "when": {
+          "field": "prior_review",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "prior_nonapproval",
+        "label": "If you previously sought ethical clearance but the study was not approved by an ethics committee, please provide reasons given by the REC",
+        "type": "textarea",
+        "required": false,
+        "when": {
+          "field": "prior_review",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "expedited",
+        "label": "Are you requesting an expedited review?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "expedited_reason",
+        "label": "Explain why expedited review is needed",
+        "type": "textarea",
+        "required": true,
+        "when": {
+          "field": "expedited",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "minor_assent",
+        "label": "If the research is being conducted in minor participants was provision made for minor assent?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes",
+          "Not applicable"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Applicant Particulars and Study Centers",
+    "fields": [
+      {
+        "key": "principal_investigator",
+        "label": "Principal Investigator Selection",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "investigators",
+        "label": "Other investigators",
+        "type": "textarea",
+        "required": false,
+        "hint": "List names, roles, and affiliations."
+      },
+      {
+        "key": "institution",
+        "label": "Lead institution or affiliation",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "sites",
+        "label": "Study sites",
+        "type": "textarea",
+        "required": true,
+        "hint": "List each study site and its location."
+      }
+    ]
+  },
+  {
+    "title": "Study Details",
+    "fields": [
+      {
+        "key": "aims",
+        "label": "Aims of the research project",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "design",
+        "label": "Proposed research design",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "methods",
+        "label": "Methods to be used to achieve those aims",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "team_expertise",
+        "label": "Describe the team qualification and expertise to execute this type of study",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "topics",
+        "label": "What major condition, disease, problem or solution does the study address?",
+        "type": "multiselect",
+        "required": true,
+        "options": [
+          "Malaria",
+          "COVID 19",
+          "HIV/AIDS",
+          "Nutrition",
+          "Immunization",
+          "Tuberculosis",
+          "Maternal Health",
+          "Primary Health Care",
+          "Other (Please specify)",
+          "Child/Adolescent Health",
+          "Non-Communicable Diseases"
+        ]
+      },
+      {
+        "key": "other_topic",
+        "label": "If “Other” was selected on the previous question, please specify",
+        "type": "text",
+        "required": true,
+        "when": {
+          "field": "topics",
+          "value": "Other (Please specify)"
+        }
+      },
+      {
+        "key": "risk",
+        "label": "Select the level of risk identified for this study",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Low risk",
+          "High risk",
+          "Medium risk"
+        ]
+      },
+      {
+        "key": "risk_reason",
+        "label": "Explain the risk level evaluation on the last question",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "study_area",
+        "label": "What is the geographical area where this study will be conducted?",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "social_value",
+        "label": "What is the ethical justification and social value for conducting this study there?",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "outside_area",
+        "label": "Is the study being done in an area different from which this REC operates?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "outside_reason",
+        "label": "Explain why you are submitting the study protocol here",
+        "type": "textarea",
+        "required": true,
+        "when": {
+          "field": "outside_area",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "previous_study",
+        "label": "Has this study been undertaken previously?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "repeat_reason",
+        "label": "Explain why it is being done again",
+        "type": "textarea",
+        "required": true,
+        "when": {
+          "field": "previous_study",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "funding_conflict",
+        "label": "Are there potential conflicts of interest related to funding?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "funding_conflict_description",
+        "label": "Describe the conflict of interest",
+        "type": "textarea",
+        "required": true,
+        "when": {
+          "field": "funding_conflict",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "start_date",
+        "label": "Anticipated start date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "end_date",
+        "label": "Expected end date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "recruitment_end",
+        "label": "Anticipated date to end participant recruitment",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "capacity",
+        "label": "To what extent will this study contribute to capacity building in this geographical area?",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "multi_center",
+        "label": "Is this a multi-center study?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "other_countries",
+        "label": "If answer to previous question is yes then list any other countries involved",
+        "type": "textarea",
+        "required": true,
+        "when": {
+          "field": "multi_center",
+          "value": "Yes"
+        }
+      },
+      {
+        "key": "vulnerable",
+        "label": "Does the study involve a vulnerable population?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "consent_process",
+        "label": "Identify the manner in which consent will be obtained and documented",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "consent_languages",
+        "label": "Indicate the languages (in addition to English) in which informed consent will be available after initial approval",
+        "type": "text",
+        "required": true,
+        "hint": "After approval of English consent documents, submit translations with their authenticity certificates for acknowledgement."
+      },
+      {
+        "key": "comprehension",
+        "label": "Describe how you are going to assess participant comprehension of the information provided during the consent process",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "key": "remuneration",
+        "label": "Will any remuneration be made to participants?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "benefits",
+        "label": "Describe the potential benefits of the study for the participants and the population they represent",
+        "type": "textarea",
+        "required": true
+      }
+    ]
+  },
+  {
+    "title": "Attachments",
+    "fields": [
+      {
+        "key": "protocol",
+        "label": "Full Study Protocol",
+        "type": "file",
+        "required": true,
+        "max_files": 1
+      },
+      {
+        "key": "protocol_summary",
+        "label": "Protocol Summary",
+        "type": "file",
+        "required": true,
+        "max_files": 1
+      },
+      {
+        "key": "cover_letter",
+        "label": "Covering letter listing all submitted documents",
+        "type": "file",
+        "required": true,
+        "max_files": 1
+      },
+      {
+        "key": "training",
+        "label": "GCP or Ethics Training Certificates",
+        "type": "file",
+        "required": true,
+        "max_files": 5
+      },
+      {
+        "key": "consent_forms",
+        "label": "Informed consent forms",
+        "type": "file",
+        "required": true,
+        "max_files": 5
+      },
+      {
+        "key": "study_tools",
+        "label": "Study tools",
+        "type": "file",
+        "required": true,
+        "max_files": 5
+      },
+      {
+        "key": "budget",
+        "label": "Study Budget",
+        "type": "file",
+        "required": true,
+        "max_files": 1
+      },
+      {
+        "key": "additional_1",
+        "label": "Additional Attachment #1",
+        "type": "file",
+        "required": false,
+        "max_files": 1
+      },
+      {
+        "key": "additional_2",
+        "label": "Additional Attachment #2",
+        "type": "file",
+        "required": false,
+        "max_files": 1
+      },
+      {
+        "key": "additional_3",
+        "label": "Additional Attachment #3",
+        "type": "file",
+        "required": false,
+        "max_files": 1
+      },
+      {
+        "key": "payment",
+        "label": "Proof of payment",
+        "type": "file",
+        "required": false,
+        "max_files": 1
+      }
+    ]
+  }
+]
