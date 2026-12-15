@@ -30,6 +30,10 @@ const loggedIn = async (response) => {
     syncPasskeyAvailability(response.user?.email, response.has_passkeys);
     getAuthStrategy().setToken(response.token);
     await userStore.fetchUser('auth/user:current');
+    if (route.query.redirect === '/reviewer-invitation' && route.hash) {
+        await router.replace({ path: '/reviewer-invitation', hash: route.hash });
+        return;
+    }
     await router.replace(route.query.redirect || homePathFor(userStore.user));
 };
 

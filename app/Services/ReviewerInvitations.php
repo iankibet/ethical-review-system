@@ -7,6 +7,7 @@ use App\Models\User;
 use Iankibet\Shbackend\App\Repositories\ShRepository;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +41,7 @@ class ReviewerInvitations
                     'email' => $invitation->email,
                     'email_verified_at' => now(),
                     'phone' => $data['phone'],
-                    'password' => $data['password'],
+                    'password' => Hash::make($data['password']),
                     'role' => 'client',
                 ]);
                 $this->complete($invitation, $user);

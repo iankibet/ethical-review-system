@@ -8,6 +8,7 @@ use App\Models\EthicsReviewer;
 use App\Models\User;
 use App\Notifications\GeneralNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -19,12 +20,7 @@ class EthicsIndependentReviewersTest extends TestCase
     public function test_invited_reviewer_sees_only_assigned_cases_and_can_submit_questions_for_the_secretariat(): void
     {
         Notification::fake();
-        $department = Department::query()->create(['name' => 'Secretariat']);
-        $department->permissions()->create([
-            'module' => 'ethics',
-            'permissions' => json_encode(['access', 'manage', 'decide'], JSON_THROW_ON_ERROR),
-        ]);
-        $secretary = User::factory()->create(['role' => 'admin', 'department_id' => $department->id]);
+        $secretary = $this->secretary();
         $reviewer = User::factory()->create(['role' => 'client']);
         $applicant = User::factory()->create(['role' => 'client']);
         $stranger = User::factory()->create(['role' => 'client']);
@@ -33,14 +29,15 @@ class EthicsIndependentReviewersTest extends TestCase
 
         $this->stream($reviewer, 'reviewers', 'invite', [], ['email' => $reviewer->email])->assertForbidden();
         $this->stream($secretary, 'reviewers', 'invite', [], ['email' => $reviewer->email])->assertOk();
-        $code = null;
-        Notification::assertSentOnDemand(GeneralNotification::class, function ($notice, $channels, $recipient) use (&$code, $reviewer) {
-            preg_match('/\b[a-f0-9]{32}\b/', $notice->definition['mail_text'], $matches);
-            $code = $matches[0] ?? null;
-
-            return $recipient->routes['mail'] === $reviewer->email && $code !== null;
-        });
+        $code = $this->invitationCode($reviewer->email);
         $this->assertSame(hash('sha256', $code), EthicsReviewer::query()->sole()->code_hash);
+
+        $this->guest('reviewerInvitation', ['code' => $code])->assertOk()
+            ->assertExactJson(['email' => $reviewer->email, 'existing_account' => true]);
+        $this->guest('registerReviewer', [
+            'code' => $code, 'phone' => '+254712345678', 'password' => 'replacement-password',
+        ])->assertConflict();
+        $this->assertSame($reviewer->password, $reviewer->fresh()->password);
 
         $this->stream($stranger, 'reviewers', 'accept', [], ['code' => $code])->assertUnprocessable();
         $this->stream($secretary, 'applications', 'reviewerOptions', [$case])->assertOk()->assertJsonCount(0, 'data');
@@ -85,6 +82,94 @@ class EthicsIndependentReviewersTest extends TestCase
             ->assertJsonPath('application.version', 2)->assertSee('Only the principal investigator will have access.');
         $this->stream($reviewer, 'applications', 'suggestInformation', [$case], $question)->assertUnprocessable();
         Notification::assertSentTo($reviewer, GeneralNotification::class, fn ($notice) => $notice->definition['slug'] === 'ethics_reviewer_response');
+    }
+
+    public function test_invitation_creates_and_signs_in_a_reviewer_using_only_phone_and_password(): void
+    {
+        Notification::fake();
+        $email = 'reviewer@example.org';
+        $this->stream($this->secretary(), 'reviewers', 'invite', [], ['email' => strtoupper($email)])->assertOk();
+        $code = $this->invitationCode($email);
+        $takenPhone = User::factory()->create(['phone' => '+254712345678'])->phone;
+
+        $this->guest('reviewerInvitation', ['code' => $code])->assertOk()
+            ->assertExactJson(['email' => $email, 'existing_account' => false]);
+        $this->guest('registerReviewer', ['code' => $code, 'phone' => '123', 'password' => 'short'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'password']);
+        $this->guest('registerReviewer', ['code' => $code, 'phone' => $takenPhone, 'password' => 'new-password'])
+            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+
+        $credentials = ['code' => $code, 'phone' => '+254723456789', 'password' => 'new-password'];
+        $token = $this->guest('registerReviewer', $credentials + ['email' => 'other@example.org', 'role' => 'admin'])
+            ->assertOk()->assertJsonPath('user.email', $email)->assertJsonPath('user.role', 'client')->json('token');
+
+        $reviewer = User::query()->where('email', $email)->sole();
+        $this->assertSame($credentials['phone'], $reviewer->phone);
+        $this->assertNotNull($reviewer->email_verified_at);
+        $this->assertTrue(Hash::check($credentials['password'], $reviewer->password));
+        $invitation = EthicsReviewer::query()->sole();
+        $this->assertSame($reviewer->id, $invitation->accepted_by);
+        $this->assertNull($invitation->code_hash);
+
+        $this->postJson('/api/streamline', ['stream' => 'auth/user', 'action' => 'current'], ['Authorization' => 'Bearer '.$token])
+            ->assertOk()->assertJsonFragment(['ethics.review']);
+        $this->guest('registerReviewer', $credentials)->assertGone();
+        $this->guest('reviewerInvitation', ['code' => $code])->assertGone();
+    }
+
+    public function test_resending_an_invitation_revokes_the_previous_link(): void
+    {
+        Notification::fake();
+        $secretary = $this->secretary();
+        $email = 'reviewer@example.org';
+        $this->stream($secretary, 'reviewers', 'invite', [], ['email' => $email])->assertOk();
+        $originalCode = $this->invitationCode($email);
+
+        Notification::fake();
+        $this->stream($secretary, 'reviewers', 'invite', [], ['email' => $email])->assertOk();
+        $newCode = $this->invitationCode($email);
+        $this->guest('reviewerInvitation', ['code' => $originalCode])->assertGone();
+        $this->guest('reviewerInvitation', ['code' => $newCode])->assertOk();
+
+        $this->travel(8)->days();
+        $this->guest('registerReviewer', [
+            'code' => $newCode, 'phone' => '+254712345678', 'password' => 'new-password',
+        ])->assertGone();
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+    }
+
+    private function secretary(): User
+    {
+        $department = Department::query()->create(['name' => 'Secretariat']);
+        $department->permissions()->create([
+            'module' => 'ethics',
+            'permissions' => json_encode(['access', 'manage', 'decide'], JSON_THROW_ON_ERROR),
+        ]);
+
+        return User::factory()->create(['role' => 'admin', 'department_id' => $department->id]);
+    }
+
+    private function invitationCode(string $email): string
+    {
+        $code = null;
+        Notification::assertSentOnDemand(GeneralNotification::class, function ($notice, $channels, $recipient) use (&$code, $email) {
+            $url = $notice->toMail($recipient)->actionUrl;
+            parse_str(parse_url($url, PHP_URL_FRAGMENT) ?? '', $fragment);
+            $code = $fragment['code'] ?? null;
+
+            return $recipient->routes['mail'] === $email
+                && parse_url($url, PHP_URL_PATH) === '/reviewer-invitation/setup'
+                && preg_match('/^[a-f0-9]{32}$/', $code ?? '');
+        });
+
+        return $code;
+    }
+
+    private function guest(string $action, array $data): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->postJson('/api/streamline', ['stream' => 'auth/guest', 'action' => $action, ...$data]);
     }
 
     private function application(User $owner, string $title): int

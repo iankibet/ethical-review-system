@@ -22,6 +22,13 @@ const router = createRouter({
     routes: [...routes, ...extraRoutes],
 });
 
+function loginFor(to) {
+    if (to.path === '/reviewer-invitation' && to.hash) {
+        return { name: 'login', query: { redirect: to.path }, hash: to.hash };
+    }
+    return { name: 'login', query: to.name === 'root' ? {} : { redirect: to.fullPath } };
+}
+
 // dev: adding, renaming or removing a page updates the routes without a reload
 if (import.meta.hot) {
     handleHotUpdate(router, () => extraRoutes.forEach((route) => router.addRoute(route)));
@@ -32,10 +39,10 @@ router.beforeEach(async (to) => {
     const userStore = useUserStore();
 
     if (to.meta.guest) {
-        return authenticated ? { name: 'root' } : true;
+        return authenticated && !to.meta.allowAuthenticated ? { name: 'root' } : true;
     }
     if (!authenticated) {
-        return to.meta.auth || to.name === 'root' ? { name: 'login', query: to.name === 'root' ? {} : { redirect: to.fullPath } } : true;
+        return to.meta.auth || to.name === 'root' ? loginFor(to) : true;
     }
 
     // signed in: make sure we know who (and which role) before routing on it
@@ -44,7 +51,7 @@ router.beforeEach(async (to) => {
             await userStore.fetchUser('auth/user:current');
         } catch {
             getAuthStrategy().clear();
-            return { name: 'login', query: { redirect: to.fullPath } };
+            return loginFor(to);
         }
     }
 
