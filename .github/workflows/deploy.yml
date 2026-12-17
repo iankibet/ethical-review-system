@@ -1,0 +1,92 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: busara-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://busara.sm.ke
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_PORT: '7639'
+      DEPLOY_ROOT: /home/sdp/web/busara.sm.ke
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: sqlite3, pdo_sqlite
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies and prepare the test environment
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          npm ci --no-audit --no-fund
+
+      - name: Build frontend assets
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_RECAPTCHA_KEY: ${{ vars.VITE_RECAPTCHA_KEY }}
+        run: npm run build
+
+      - name: Run checks and prepare production dependencies
+        run: |
+          ./vendor/bin/pint --test
+          php artisan test
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+
+      - name: Upload and activate release
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [[ -z "$DEPLOY_HOST" || -z "$DEPLOY_SSH_KEY" ]]; then
+            echo "::error::Set DEPLOY_HOST and DEPLOY_SSH_KEY in the production environment."
+            exit 1
+          fi
+
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          ssh_command="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlias=busara-production -o UserKnownHostsFile=$GITHUB_WORKSPACE/infra/known_hosts -p $DEPLOY_PORT"
+
+          release="$(date -u +%Y%m%d%H%M%S)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          destination="$DEPLOY_ROOT/releases/$release"
+          $ssh_command "$DEPLOY_HOST" "mkdir -p '$DEPLOY_ROOT/releases' && mkdir '$destination'"
+          rsync -az -e "$ssh_command" --exclude='/.git' --exclude='/.github' --exclude='/.env' \
+            --exclude='/node_modules' --exclude='/tests' --exclude='/.phpunit.result.cache' \
+            ./ "$DEPLOY_HOST:$destination/"
+          $ssh_command "$DEPLOY_HOST" "bash '$destination/infra/deploy.sh'"
+
+      - name: Check production HTTPS
+        run: |
+          status=$(curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 10 \
+            --max-time 15 --output /dev/null --write-out '%{http_code}' https://busara.sm.ke/up)
+          if [[ "$status" != 200 ]]; then
+            echo "::error::Expected HTTPS 200 from Busara, received $status."
+            exit 1
+          fi

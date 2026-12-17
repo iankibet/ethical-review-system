@@ -1,0 +1,10 @@
+busara.sm.ke {
+	root * /home/sdp/web/busara.sm.ke/current/public
+
+	php_fastcgi unix//run/php/php8.5-fpm.sock {
+		resolve_root_symlink
+	}
+
+	encode zstd gzip
+	file_server
+}
