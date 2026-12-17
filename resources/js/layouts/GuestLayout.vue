@@ -11,8 +11,10 @@ import { appName } from '../lib/app';
 const route = useRoute();
 const heading = computed(() => route.meta.heading ?? {});
 const switchLink = computed(() => route.meta.switch);
-const switchTarget = computed(() => route.query.redirect === '/reviewer-invitation'
-    ? { path: switchLink.value.to, query: { redirect: '/reviewer-invitation' } }
+const startingApplication = computed(() => route.query.redirect === '/applications/new');
+const showApplicationEntry = computed(() => route.name === 'login' && !route.query.redirect);
+const switchTarget = computed(() => startingApplication.value || route.query.redirect === '/reviewer-invitation'
+    ? { path: switchLink.value.to, query: { redirect: route.query.redirect } }
     : switchLink.value.to);
 
 onMounted(() => document.body.classList.add('guest-auth'));
@@ -48,13 +50,24 @@ onBeforeUnmount(() => document.body.classList.remove('guest-auth'));
                 <div class="w-full max-w-md">
                     <p v-if="heading.eyebrow" class="text-xs font-bold uppercase tracking-[0.22em] text-primary-strong">{{ heading.eyebrow }}</p>
                     <h1 class="mt-3 text-3xl font-semibold tracking-[-0.03em] text-fg sm:text-4xl">{{ heading.title }}</h1>
-                    <p v-if="heading.description" class="mt-3 leading-7 text-fg-muted">{{ heading.description }}</p>
+                    <p v-if="startingApplication" class="mt-3 leading-7 text-fg-muted">
+                        {{ route.name === 'register' ? 'Create an account to start your ethics application.' : 'Use your account to continue to your ethics application.' }}
+                    </p>
+                    <p v-else-if="heading.description" class="mt-3 leading-7 text-fg-muted">{{ heading.description }}</p>
+
+                    <RouterLink
+                        v-if="showApplicationEntry"
+                        :to="{ name: 'register', query: { redirect: '/applications/new' } }"
+                        class="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                        Start an application
+                    </RouterLink>
 
                     <div class="mt-8 rounded-3xl border border-line bg-surface p-6 shadow-[0_24px_70px_-40px_rgb(0_0_0/0.45)] sm:p-8">
                         <slot />
                     </div>
 
-                    <p v-if="switchLink" class="mt-7 text-center text-sm text-fg-muted">
+                    <p v-if="switchLink && !showApplicationEntry" class="mt-7 text-center text-sm text-fg-muted">
                         {{ switchLink.prompt }}
                         <RouterLink :to="switchTarget" class="font-semibold text-primary-strong hover:text-primary">{{ switchLink.label }}</RouterLink>
                     </p>

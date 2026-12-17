@@ -32,7 +32,10 @@ const registered = async (response) => {
     syncPasskeyAvailability(response.user?.email, response.has_passkeys);
     getAuthStrategy().setToken(response.token);
     await userStore.fetchUser('auth/user:current');
-    await router.replace(route.query.redirect === '/reviewer-invitation' ? '/reviewer-invitation' : homePathFor(userStore.user));
+    const redirect = route.query.redirect;
+    await router.replace(['/applications/new', '/reviewer-invitation'].includes(redirect)
+        ? redirect
+        : homePathFor(userStore.user));
 };
 
 const addRecaptcha = (data) => withRecaptcha(data, 'register');
