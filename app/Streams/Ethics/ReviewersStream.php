@@ -59,8 +59,11 @@ class ReviewersStream extends Stream
     #[Permission('ethics.accept_invitation')]
     public function accept(ReviewerInvitations $invitations): array
     {
-        $data = Validator::validate(request()->all(), ['code' => ReviewerInvitations::CODE_RULES]);
-        $invitations->accept($data['code'], request()->user());
+        $data = Validator::validate(request()->all(), [
+            'code' => ReviewerInvitations::CODE_RULES,
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+        $invitations->accept($data['code'], request()->user(), $data['name']);
 
         return ['status' => 'success'];
     }

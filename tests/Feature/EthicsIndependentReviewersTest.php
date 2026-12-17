@@ -35,14 +35,18 @@ class EthicsIndependentReviewersTest extends TestCase
         $this->guest('reviewerInvitation', ['code' => $code])->assertOk()
             ->assertExactJson(['email' => $reviewer->email, 'existing_account' => true]);
         $this->guest('registerReviewer', [
-            'code' => $code, 'phone' => '+254712345678', 'password' => 'replacement-password',
+            'code' => $code, 'name' => 'Independent Reviewer', 'phone' => '+254712345678', 'password' => 'replacement-password',
         ])->assertConflict();
         $this->assertSame($reviewer->password, $reviewer->fresh()->password);
 
-        $this->stream($stranger, 'reviewers', 'accept', [], ['code' => $code])->assertUnprocessable();
+        $acceptance = ['code' => $code, 'name' => 'Independent Reviewer'];
+        $this->stream($stranger, 'reviewers', 'accept', [], $acceptance)->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->assertSame($stranger->name, $stranger->fresh()->name);
+        $this->stream($reviewer, 'reviewers', 'accept', [], ['code' => $code])->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->stream($secretary, 'applications', 'reviewerOptions', [$case])->assertOk()->assertJsonCount(0, 'data');
-        $this->stream($reviewer, 'reviewers', 'accept', [], ['code' => $code])->assertOk();
-        $this->stream($reviewer, 'reviewers', 'accept', [], ['code' => $code])->assertUnprocessable();
+        $this->stream($reviewer, 'reviewers', 'accept', [], $acceptance)->assertOk();
+        $this->assertSame($acceptance['name'], $reviewer->fresh()->name);
+        $this->stream($reviewer, 'reviewers', 'accept', [], $acceptance)->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->assertNull(EthicsReviewer::query()->sole()->code_hash);
 
         $this->stream($secretary, 'applications', 'reviewerOptions', [$case])->assertOk()->assertJsonPath('data.0.value', $reviewer->id);
@@ -84,7 +88,7 @@ class EthicsIndependentReviewersTest extends TestCase
         Notification::assertSentTo($reviewer, GeneralNotification::class, fn ($notice) => $notice->definition['slug'] === 'ethics_reviewer_response');
     }
 
-    public function test_invitation_creates_and_signs_in_a_reviewer_using_only_phone_and_password(): void
+    public function test_invitation_creates_and_signs_in_a_reviewer_with_their_name_phone_and_password(): void
     {
         Notification::fake();
         $email = 'reviewer@example.org';
@@ -95,15 +99,17 @@ class EthicsIndependentReviewersTest extends TestCase
         $this->guest('reviewerInvitation', ['code' => $code])->assertOk()
             ->assertExactJson(['email' => $email, 'existing_account' => false]);
         $this->guest('registerReviewer', ['code' => $code, 'phone' => '123', 'password' => 'short'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'password']);
-        $this->guest('registerReviewer', ['code' => $code, 'phone' => $takenPhone, 'password' => 'new-password'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['name', 'phone', 'password']);
+        $this->guest('registerReviewer', ['code' => $code, 'name' => 'Amina Reviewer', 'phone' => $takenPhone, 'password' => 'new-password'])
             ->assertUnprocessable()->assertJsonValidationErrors('phone');
 
-        $credentials = ['code' => $code, 'phone' => '+254723456789', 'password' => 'new-password'];
+        $credentials = ['code' => $code, 'name' => 'Amina Reviewer', 'phone' => '+254723456789', 'password' => 'new-password'];
         $token = $this->guest('registerReviewer', $credentials + ['email' => 'other@example.org', 'role' => 'admin'])
-            ->assertOk()->assertJsonPath('user.email', $email)->assertJsonPath('user.role', 'client')->json('token');
+            ->assertOk()->assertJsonPath('user.name', $credentials['name'])
+            ->assertJsonPath('user.email', $email)->assertJsonPath('user.role', 'client')->json('token');
 
         $reviewer = User::query()->where('email', $email)->sole();
+        $this->assertSame($credentials['name'], $reviewer->name);
         $this->assertSame($credentials['phone'], $reviewer->phone);
         $this->assertNotNull($reviewer->email_verified_at);
         $this->assertTrue(Hash::check($credentials['password'], $reviewer->password));
@@ -133,7 +139,7 @@ class EthicsIndependentReviewersTest extends TestCase
 
         $this->travel(8)->days();
         $this->guest('registerReviewer', [
-            'code' => $newCode, 'phone' => '+254712345678', 'password' => 'new-password',
+            'code' => $newCode, 'name' => 'Amina Reviewer', 'phone' => '+254712345678', 'password' => 'new-password',
         ])->assertGone();
         $this->assertDatabaseMissing('users', ['email' => $email]);
     }

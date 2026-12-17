@@ -11,6 +11,7 @@ const router = useRouter();
 const route = useRoute();
 const code = computed(() => new URLSearchParams(route.hash.slice(1)).get('code'));
 const fields = computed(() => [
+    { name: 'name', label: 'Full name', required: true, value: user.user?.name, props: { autocomplete: 'name' } },
     { name: 'code', label: 'Invitation code', required: true, value: code.value, autocomplete: 'one-time-code' },
 ]);
 

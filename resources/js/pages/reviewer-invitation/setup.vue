@@ -24,6 +24,7 @@ const loading = ref(false);
 const error = ref('');
 const unavailable = 'This invitation link is invalid, has expired, or has already been used. Ask the Secretariat for a new invitation.';
 const fields = [
+    { name: 'name', label: 'Full name', required: true, props: { autocomplete: 'name' } },
     { name: 'phone', type: 'phone', label: 'Phone number', countryCode: 'KE', required: true },
     { name: 'password', type: 'password', label: 'Choose a password', helper: 'Use at least 8 characters.', autocomplete: 'new-password', required: true },
 ];

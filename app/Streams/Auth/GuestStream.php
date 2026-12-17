@@ -84,6 +84,7 @@ class GuestStream extends Stream
     {
         $data = Validator::validate(request()->all(), [
             'code' => ReviewerInvitations::CODE_RULES,
+            'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/D'],
             'password' => ['bail', 'required', 'string', 'min:8', function ($attribute, $value, $fail) {
                 if (strlen($value) > 72 || str_contains($value, "\0")) {

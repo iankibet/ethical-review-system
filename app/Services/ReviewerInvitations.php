@@ -9,7 +9,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ReviewerInvitations
@@ -37,7 +36,7 @@ class ReviewerInvitations
                 Validator::validate($data, ['phone' => ['unique:users,phone']]);
 
                 $user = User::query()->create([
-                    'name' => Str::before($invitation->email, '@'),
+                    'name' => $data['name'],
                     'email' => $invitation->email,
                     'email_verified_at' => now(),
                     'phone' => $data['phone'],
@@ -64,9 +63,9 @@ class ReviewerInvitations
         }
     }
 
-    public function accept(string $code, User $user): void
+    public function accept(string $code, User $user, string $name): void
     {
-        DB::transaction(function () use ($code, $user) {
+        DB::transaction(function () use ($code, $user, $name) {
             $invitation = $this->pending($code, lock: true);
             if (! $invitation || $invitation->email !== mb_strtolower($user->email)) {
                 throw ValidationException::withMessages([
@@ -74,6 +73,7 @@ class ReviewerInvitations
                 ]);
             }
 
+            $user->update(['name' => $name]);
             $this->complete($invitation, $user);
         });
     }
